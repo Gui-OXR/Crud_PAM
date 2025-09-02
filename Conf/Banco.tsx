@@ -1,119 +1,66 @@
-import * as  SQLite from 'expo-sqlite';
+import * as SQLite from "expo-sqlite";
 
-async function Conexao() {
-    try {
-        const db = await SQLite.openDatabaseAsync('PAM2');
-        console.log('Banco Criado');
-        return db;
-    } catch (error) {
-        console.log('erro ao criar o banco ' + error);
-    }
+// Abre a conexão com o banco
+export async function Conexao() {
+  return SQLite.openDatabaseAsync("PAM2");
 }
 
-// ------------------------------------------------
-
- async function dropTable(db: SQLite.SQLiteDatabase, tableName: string) {
-    try { 
-        await db.execAsync(`DROP TABLE IF EXISTS ${tableName};`);
-        console.log(`Tabela ${tableName} excluída com sucesso.`);
-    }    catch (error) {
-    
-     console.log(`Erro ao excluir a tabela ${tableName}: ` + error);
-    }
- }
-
-    //-------------------------------------------
-async function createTable(db: SQLite.SQLiteDatabase) {
-    try {
-        await db.execAsync(
-            `PRAGMA journal_mode = WAL;
-                CREATE TABLE IF NOT EXISTS USUARIO ( 
-                    ID_US INTEGER PRIMARY KEY AUTOINCREMENT, 
-                    NOME_US VARCHAR(100),
-                    EMAIL_US VARCHAR(100)
-                );`
-        );
-        console.log('Tabela Criada !!!');
-
-    } catch (erro) {
-           console.log('Erro Tabela !!!' + erro);           
-    }
-}
-// -------------------------------------------
-// inserir dados na tabela
-
-async function inserirUsuario(db: SQLite.SQLiteDatabase, name:string, email:string) {
-  
-    try {
-          await  db.runAsync(
-            " INSERT INTO USUARIO ( NOME_US, EMAIL_US  ) VALUES(? , ?) ", name, email
-          );
-          console.log("Inserido com sucesso");
-
-    } catch (error) {
-         console.log('Erro ao inserir usuario ' + error);
-    }
-
+// Cria tabela PACIENTES
+export async function createTable(db: SQLite.SQLiteDatabase) {
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS PACIENTES (
+      ID INTEGER PRIMARY KEY AUTOINCREMENT,
+      NOME TEXT NOT NULL,
+      CPF TEXT UNIQUE NOT NULL,
+      DIAGNOSTICO TEXT,
+      SALA TEXT,
+      IDADE INTEGER
+    );
+  `);
 }
 
-
-
-
-
-
-// -------------------------------------------
-
-// exebir todos os usuario
-
-async function selectUsuario(db:SQLite.SQLiteDatabase) {
-    try {
-         const result = await db.getAllAsync('SELECT * FROM USUARIO');
-         console.log('Usuarios encontrados');
-         return result;
-    } catch (error) {
-        console.log('Erros ao bucar usuarios');
-    }
+// Inserir paciente
+export async function inserirPaciente(
+  db: SQLite.SQLiteDatabase,
+  nome: string,
+  cpf: string,
+  diagnostico: string,
+  sala: string,
+  idade: number
+) {
+  await db.runAsync(
+    "INSERT INTO PACIENTES (NOME, CPF, DIAGNOSTICO, SALA, IDADE) VALUES (?, ?, ?, ?, ?)",
+    [nome, cpf, diagnostico, sala, idade]
+  );
 }
-// -------------------------------------------
 
-// Filtrar usuario ID
+// Selecionar todos
+export async function selectPacientes(db: SQLite.SQLiteDatabase) {
+  return await db.getAllAsync("SELECT * FROM PACIENTES");
+}
 
- async function selectUsuarioId(db:SQLite.SQLiteDatabase, id:number) {
-    try {
-        
-       const result = await db.getFirstAsync(' SELECT * FROM USUARIO WHERE ID_US = ?',id);
-       console.log('Filtro de Usuario por ID ' + id );
-       return result;
+// Selecionar por ID
+export async function selectPacienteId(db: SQLite.SQLiteDatabase, id: number) {
+  return await db.getFirstAsync("SELECT * FROM PACIENTES WHERE ID = ?", [id]);
+}
 
-    } catch (error) {
-         console.log('Erro ao buscar usuario ' + error);
-    }
+// Atualizar paciente
+export async function updatePaciente(
+  db: SQLite.SQLiteDatabase,
+  id: number,
+  nome: string,
+  cpf: string,
+  diagnostico: string,
+  sala: string,
+  idade: number
+) {
+  await db.runAsync(
+    "UPDATE PACIENTES SET NOME = ?, CPF = ?, DIAGNOSTICO = ?, SALA = ?, IDADE = ? WHERE ID = ?",
+    [nome, cpf, diagnostico, sala, idade, id]
+  );
+}
 
- }
-
-  //------------------------------------    
-
-  async function deleteUsuario(db:SQLite.SQLiteDatabase, id:number) {
-    try {
-        await db.runAsync('DELETE FROM USUARIO WHERE ID_US = ?', id);
-        console.log(`Usuário com ID ${id} excluído com sucesso.`);
-    } catch (error) {
-        console.log(`Erro ao excluir usuário com ID ${id}: ` + error);
-    }
-  }
-  //--------------------------------------
-
-  async function updateUsuario(db:SQLite.SQLiteDatabase, id:number, name:string, email:string) {
-    try {
-        await db.runAsync('UPDATE USUARIO SET NOME_US = ?, EMAIL_US = ? WHERE ID_US = ?', name, email, id);
-        console.log(`Usuário com ID ${id} atualizado com sucesso.`);
-    } catch (error) {
-        console.log(`Erro ao atualizar usuário com ID ${id}: ` + error);
-    }
-  }
-
-
-
-// -------------------------------------------
-
-export { Conexao, createTable, inserirUsuario, selectUsuario, selectUsuarioId, dropTable, deleteUsuario, updateUsuario };
+// Deletar paciente
+export async function deletePaciente(db: SQLite.SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM PACIENTES WHERE ID = ?", [id]);
+}

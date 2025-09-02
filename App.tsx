@@ -1,132 +1,138 @@
-import React, { useEffect, useState } from "react";
-import { View, FlatList, StyleSheet, Alert } from "react-native";
-import { Text, Button, TextInput, IconButton, Card } from "react-native-paper";
-import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { StyleSheet, View, FlatList } from "react-native";
+import { TextInput, Button, Card, Text } from "react-native-paper";
 import {
   Conexao,
   createTable,
-  inserirUsuario,
-  selectUsuario,
-  updateUsuario,
-  deleteUsuario,
+  inserirPaciente,
+  selectPacientes,
+  updatePaciente,
+  deletePaciente,
 } from "./Conf/Banco";
 
-type Usuario = {
-  ID_US: number;
-  NOME_US: string;
-  EMAIL_US: string;
+type Paciente = {
+  ID: number;
+  NOME: string;
+  CPF: string;
+  DIAGNOSTICO: string;
+  SALA: string;
+  IDADE: number;
 };
 
 export default function App() {
   const [db, setDb] = useState<any>(null);
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [nome, setNome] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
-  const [editId, setEditId] = useState<number | null>(null);
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
-  // Inicializa banco e carrega usuários
+  // Inputs
+  const [nome, setNome] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [diagnostico, setDiagnostico] = useState("");
+  const [sala, setSala] = useState("");
+  const [idade, setIdade] = useState("");
+
   useEffect(() => {
     async function init() {
       const database = await Conexao();
       setDb(database);
       await createTable(database);
-      carregarUsuarios(database);
+      carregarPacientes(database);
     }
     init();
   }, []);
 
-  async function carregarUsuarios(database = db) {
-    if (!database) return;
-    const lista = (await selectUsuario(database)) as Usuario[];
-    setUsuarios(lista);
+  async function carregarPacientes(database: any) {
+    const data = await selectPacientes(database);
+    setPacientes(data);
   }
 
-  async function salvarUsuario() {
-    if (!nome || !email) {
-      Alert.alert("Erro", "Preencha todos os campos!");
+  async function salvarPaciente() {
+    if (!nome || !cpf) {
+      alert("Nome e CPF são obrigatórios!");
       return;
     }
 
-    const emailRegex = /\S+@\S+\.\S+/;
-    if (!emailRegex.test(email)) {
-      Alert.alert("Erro", "Digite um e-mail válido!");
-      return;
-    }
-
-    if (editId) {
-      await updateUsuario(db, editId, nome, email);
-      setEditId(null);
+    if (editingId) {
+      await updatePaciente(
+        db,
+        editingId,
+        nome,
+        cpf,
+        diagnostico,
+        sala,
+        Number(idade)
+      );
+      setEditingId(null);
     } else {
-      await inserirUsuario(db, nome, email);
+      await inserirPaciente(db, nome, cpf, diagnostico, sala, Number(idade));
     }
 
+    limparCampos();
+    carregarPacientes(db);
+  }
+
+  function limparCampos() {
     setNome("");
-    setEmail("");
-    carregarUsuarios();
+    setCpf("");
+    setDiagnostico("");
+    setSala("");
+    setIdade("");
   }
 
-  function editarUsuario(usuario: Usuario) {
-    setNome(usuario.NOME_US);
-    setEmail(usuario.EMAIL_US);
-    setEditId(usuario.ID_US);
+  async function editarPaciente(paciente: Paciente) {
+    setEditingId(paciente.ID);
+    setNome(paciente.NOME);
+    setCpf(paciente.CPF);
+    setDiagnostico(paciente.DIAGNOSTICO);
+    setSala(paciente.SALA);
+    setIdade(String(paciente.IDADE));
   }
 
-  async function excluirUsuario(id: number) {
-    await deleteUsuario(db, id);
-    carregarUsuarios();
+  async function excluirPaciente(id: number) {
+    await deletePaciente(db, id);
+    carregarPacientes(db);
   }
-
-  const renderItem = ({ item }: { item: Usuario }) => (
-    <Card style={styles.card} mode="outlined">
-      <Card.Content>
-        <Text style={styles.nome}>{item.NOME_US}</Text>
-        <Text>{item.EMAIL_US}</Text>
-      </Card.Content>
-      <Card.Actions>
-        <IconButton
-          icon="pencil"
-          color="#1976D2"
-          size={20}
-          onPress={() => editarUsuario(item)}
-        />
-        <IconButton
-          icon="delete"
-          color="#D32F2F"
-          size={20}
-          onPress={() => excluirUsuario(item.ID_US)}
-        />
-      </Card.Actions>
-    </Card>
-  );
 
   return (
     <View style={styles.container}>
+      <Text variant="titleLarge" style={{ marginBottom: 10 }}>
+        Cadastro de Pacientes
+      </Text>
+
+      <TextInput label="Nome" value={nome} onChangeText={setNome} style={styles.input} />
+      <TextInput label="CPF" value={cpf} onChangeText={setCpf} style={styles.input} />
+      <TextInput label="Diagnóstico" value={diagnostico} onChangeText={setDiagnostico} style={styles.input} />
+      <TextInput label="Sala" value={sala} onChangeText={setSala} style={styles.input} />
       <TextInput
-        label="Nome"
-        value={nome}
-        mode="outlined"
-        onChangeText={setNome}
+        label="Idade"
+        value={idade}
+        onChangeText={setIdade}
+        keyboardType="numeric"
         style={styles.input}
       />
-      <TextInput
-        label="Email"
-        value={email}
-        mode="outlined"
-        onChangeText={setEmail}
-        style={styles.input}
-      />
-      <Button mode="contained" onPress={salvarUsuario} style={styles.button}>
-        {editId ? "Atualizar Usuário" : "Adicionar Usuário"}
+
+      <Button mode="contained" onPress={salvarPaciente} style={{ marginTop: 10 }}>
+        {editingId ? "Atualizar" : "Inserir"}
       </Button>
 
       <FlatList
-        data={usuarios}
-        keyExtractor={(item) => item.ID_US.toString()}
-        renderItem={renderItem}
-        style={styles.lista}
+        data={pacientes}
+        keyExtractor={(item) => item.ID.toString()}
+        renderItem={({ item }) => (
+          <Card style={styles.card}>
+            <Card.Title title={item.NOME} subtitle={`CPF: ${item.CPF}`} />
+            <Card.Content>
+              <Text>Diagnóstico: {item.DIAGNOSTICO}</Text>
+              <Text>Sala: {item.SALA}</Text>
+              <Text>Idade: {item.IDADE}</Text>
+            </Card.Content>
+            <Card.Actions>
+              <Button onPress={() => editarPaciente(item)}>Editar</Button>
+              <Button onPress={() => excluirPaciente(item.ID)}>Excluir</Button>
+            </Card.Actions>
+          </Card>
+        )}
       />
-
-      <StatusBar style="auto" />
     </View>
   );
 }
@@ -134,23 +140,13 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 16,
+    padding: 20,
     backgroundColor: "#fff",
   },
   input: {
     marginBottom: 10,
   },
-  button: {
-    marginBottom: 20,
-  },
-  lista: {
-    flex: 1,
-  },
   card: {
-    marginBottom: 10,
-  },
-  nome: {
-    fontWeight: "bold",
-    fontSize: 16,
+    marginTop: 10,
   },
 });
